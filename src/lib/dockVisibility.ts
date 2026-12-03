@@ -81,6 +81,13 @@ export class DockVisibility {
     this._contextMenuActor = actor;
   }
 
+  refreshPointerState(): void {
+    const [x, y] = global.get_pointer();
+    this._pointerX = x;
+    this._pointerY = y;
+    this._updatePointerState();
+  }
+
   /**
    * Hold the dock in its shown state while a drag-reorder is in progress so
    * the delayed auto-hide check cannot slide the dock away underneath the pointer.
