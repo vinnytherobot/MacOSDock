@@ -85,6 +85,7 @@ export class DockManager {
     iconManager.setOnContextMenuActorChanged((actor) => {
       if (this._visibility) {
         this._visibility.setContextMenuActor(actor);
+        this._visibility.refreshPointerState();
       }
     });
     iconManager.setShowRunningApps(settings.get_boolean("show-running-apps"));
@@ -96,6 +97,7 @@ export class DockManager {
     // Window preview popup
     this._previewPopup = new WindowPreviewPopup();
     const previewPopup = this._previewPopup;
+    previewPopup.setOnVisibilityChanged(() => this._visibility?.refreshPointerState());
     previewPopup.setPreviewWidth(settings.get_int("preview-scale"));
     iconManager.setPreviewPopup(previewPopup);
     iconManager.setWindowPreviewsEnabled(settings.get_boolean("window-previews"));

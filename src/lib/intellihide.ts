@@ -1,3 +1,4 @@
+import GLib from "gi://GLib";
 import Shell from "gi://Shell";
 import { SignalManager } from "./signalManager.js";
 
@@ -8,6 +9,7 @@ export class Intellihide {
   private _status: OverlapStatus = false;
   private _onStatusChanged: ((status: OverlapStatus) => void) | null = null;
   private _dockRect: { x: number; y: number; width: number; height: number } | null = null;
+  private _queuedCheckSourceId: number | null = null;
 
   constructor() {
     this._signals = new SignalManager();
@@ -16,12 +18,21 @@ export class Intellihide {
   start(callback: (status: OverlapStatus) => void): void {
     this._onStatusChanged = callback;
 
-    this._signals.connect(global.display, "restacked", () => this._checkOverlap());
+    this._signals.connect(global.display, "restacked", () => this._queueCheck());
 
-    this._signals.connect(global.display, "window-created", () => this._checkOverlap());
+    this._signals.connect(global.display, "window-created", () => this._queueCheck());
 
     const tracker = Shell.WindowTracker.get_default();
-    this._signals.connect(tracker, "notify::focus-app", () => this._checkOverlap());
+    this._signals.connect(tracker, "notify::focus-app", () => this._queueCheck());
+
+    const windowManager = global.window_manager;
+    for (const signal of ["size-changed", "minimize", "unminimize", "map", "destroy"]) {
+      this._signals.connect(windowManager, signal, () => this._queueCheck());
+    }
+    this._signals.connect(global.display, "grab-op-end", () => this._queueCheck());
+    this._signals.connect(global.workspace_manager, "active-workspace-changed", () =>
+      this._queueCheck(),
+    );
 
     this._checkOverlap();
   }
@@ -32,8 +43,22 @@ export class Intellihide {
   }
 
   stop(): void {
+    if (this._queuedCheckSourceId !== null) {
+      GLib.Source.remove(this._queuedCheckSourceId);
+      this._queuedCheckSourceId = null;
+    }
     this._signals.disconnectAll();
     this._onStatusChanged = null;
+  }
+
+  private _queueCheck(): void {
+    if (this._queuedCheckSourceId !== null) return;
+
+    this._queuedCheckSourceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
+      this._queuedCheckSourceId = null;
+      this._checkOverlap();
+      return GLib.SOURCE_REMOVE;
+    });
   }
 
   private _checkOverlap(): void {
