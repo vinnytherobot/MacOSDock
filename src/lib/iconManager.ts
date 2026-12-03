@@ -3,7 +3,6 @@ import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import Shell from "gi://Shell";
 import St from "gi://St";
-import * as BoxPointer from "resource:///org/gnome/shell/ui/boxpointer.js";
 import * as DND from "resource:///org/gnome/shell/ui/dnd.js";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
@@ -582,7 +581,7 @@ export class IconManager {
       style_class: "macos-dock-icon",
       reactive: true,
       track_hover: true,
-      vertical: true,
+      orientation: Clutter.Orientation.VERTICAL,
       x_align: Clutter.ActorAlign.CENTER,
       y_align: Clutter.ActorAlign.FILL,
     }) as IconActor;
@@ -1101,9 +1100,7 @@ export class IconManager {
   }
 
   private _isVerticalLayout(): boolean {
-    const box = this._container as unknown as { orientation?: number; vertical?: boolean };
-    if (box.orientation !== undefined) return box.orientation === Clutter.Orientation.VERTICAL;
-    return box.vertical === true;
+    return this._container.orientation === Clutter.Orientation.VERTICAL;
   }
 
   /**
@@ -1378,7 +1375,7 @@ export class IconManager {
       if (this._contextMenu !== menu) {
         return GLib.SOURCE_REMOVE;
       }
-      menu.open(BoxPointer.PopupAnimation.FULL);
+      menu.open();
       menuManager.ignoreRelease();
       return GLib.SOURCE_REMOVE;
     });
@@ -1460,7 +1457,7 @@ export class IconManager {
       style_class: "macos-dock-app-button",
       reactive: true,
       track_hover: true,
-      vertical: true,
+      orientation: Clutter.Orientation.VERTICAL,
       x_align: Clutter.ActorAlign.CENTER,
       y_align: Clutter.ActorAlign.FILL,
       width: padded,
