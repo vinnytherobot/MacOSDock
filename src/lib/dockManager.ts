@@ -61,7 +61,7 @@ export class DockManager {
 
     this._container = new St.BoxLayout({
       style_class: "macos-dock-container",
-      vertical: false,
+      orientation: Clutter.Orientation.HORIZONTAL,
       reactive: true,
       x_align: Clutter.ActorAlign.CENTER,
       y_align: Clutter.ActorAlign.END,
@@ -85,6 +85,7 @@ export class DockManager {
     iconManager.setOnContextMenuActorChanged((actor) => {
       if (this._visibility) {
         this._visibility.setContextMenuActor(actor);
+        this._visibility.refreshPointerState();
       }
     });
     iconManager.setShowRunningApps(settings.get_boolean("show-running-apps"));
@@ -96,6 +97,7 @@ export class DockManager {
     // Window preview popup
     this._previewPopup = new WindowPreviewPopup();
     const previewPopup = this._previewPopup;
+    previewPopup.setOnVisibilityChanged(() => this._visibility?.refreshPointerState());
     previewPopup.setPreviewWidth(settings.get_int("preview-scale"));
     iconManager.setPreviewPopup(previewPopup);
     iconManager.setWindowPreviewsEnabled(settings.get_boolean("window-previews"));
@@ -627,7 +629,9 @@ export class DockManager {
 
     const isVertical =
       this._dockPosition === POSITIONS.LEFT || this._dockPosition === POSITIONS.RIGHT;
-    this._container.vertical = isVertical;
+    this._container.orientation = isVertical
+      ? Clutter.Orientation.VERTICAL
+      : Clutter.Orientation.HORIZONTAL;
 
     // Update magnification pivot point based on position
     if (this._magnification) {

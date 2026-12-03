@@ -29,6 +29,7 @@ export class WindowPreviewPopup {
   private _previewWidth: number;
   private _lastIconActor: IconActor | null = null;
   private _currentApp: Shell.App | null = null;
+  private _onVisibilityChanged: (() => void) | null = null;
 
   constructor() {
     this._signals = new SignalManager();
@@ -37,6 +38,10 @@ export class WindowPreviewPopup {
 
   setPreviewWidth(width: number): void {
     this._previewWidth = width;
+  }
+
+  setOnVisibilityChanged(callback: (() => void) | null): void {
+    this._onVisibilityChanged = callback;
   }
 
   isVisible(): boolean {
@@ -99,13 +104,14 @@ export class WindowPreviewPopup {
     this._cancelRefreshTimer();
     this._stopUpdateTimer();
     this._destroyPopup();
+    this._onVisibilityChanged = null;
   }
 
   private _createPopup(app: Shell.App, windows: Meta.Window[], iconActor: IconActor): void {
     this._currentApp = app;
     const grid = new St.BoxLayout({
       style_class: "macos-dock-preview-grid",
-      vertical: false,
+      orientation: Clutter.Orientation.HORIZONTAL,
       reactive: true,
     });
 
@@ -156,7 +162,7 @@ export class WindowPreviewPopup {
     for (const rowData of rows) {
       const rowBox = new St.BoxLayout({
         style_class: "macos-dock-preview-row",
-        vertical: false,
+        orientation: Clutter.Orientation.HORIZONTAL,
       });
       rowBox.set_style(`spacing: ${thumbSpacing}px;`);
       for (const thumbData of rowData) {
@@ -168,7 +174,7 @@ export class WindowPreviewPopup {
     // Create outer popup container
     this._popup = new St.BoxLayout({
       style_class: "macos-dock-preview-popup",
-      vertical: true,
+      orientation: Clutter.Orientation.VERTICAL,
       reactive: true,
     });
     this._popup.add_child(grid);
@@ -198,7 +204,7 @@ export class WindowPreviewPopup {
   private _createThumb(app: Shell.App, metaWin: Meta.Window, thumbHeight: number): ThumbData {
     const thumbBox = new St.BoxLayout({
       style_class: "macos-dock-preview-thumb",
-      vertical: true,
+      orientation: Clutter.Orientation.VERTICAL,
       reactive: true,
       x_align: Clutter.ActorAlign.CENTER,
     });
@@ -322,14 +328,14 @@ export class WindowPreviewPopup {
       duration: 150,
       mode: Clutter.AnimationMode.EASE_OUT_QUAD,
       onComplete: () => {
-        this._visible = true;
+        this._setVisible(true);
       },
     });
   }
 
   private _animateOut(onComplete: () => void): void {
     if (!this._popup) {
-      this._visible = false;
+      this._setVisible(false);
       onComplete();
       return;
     }
@@ -343,7 +349,7 @@ export class WindowPreviewPopup {
       onComplete: () => {
         // Only run if the popup hasn't been replaced or already destroyed
         if (this._popup === popupRef) {
-          this._visible = false;
+          this._setVisible(false);
           onComplete();
         }
       },
@@ -419,8 +425,15 @@ export class WindowPreviewPopup {
 
     this._thumbs = [];
 
-    this._visible = false;
+    this._setVisible(false);
     this._currentApp = null;
+  }
+
+  private _setVisible(visible: boolean): void {
+    if (this._visible === visible) return;
+
+    this._visible = visible;
+    this._onVisibilityChanged?.();
   }
 
   private _cancelCloseTimer(): void {
