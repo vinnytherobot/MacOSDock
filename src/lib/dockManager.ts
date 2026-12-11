@@ -11,6 +11,7 @@ import { Intellihide } from "./intellihide.js";
 import { Magnification } from "./magnification.js";
 import { MediaManager } from "./mediaManager.js";
 import { SignalManager } from "./signalManager.js";
+import { setBoxLayoutOrientation } from "./stCompat.js";
 import { WindowPreviewPopup } from "./windowPreview.js";
 
 const POSITIONS = { BOTTOM: 0, LEFT: 1, RIGHT: 2, TOP: 3 } as const;
@@ -61,11 +62,11 @@ export class DockManager {
 
     this._container = new St.BoxLayout({
       style_class: "macos-dock-container",
-      orientation: Clutter.Orientation.HORIZONTAL,
       reactive: true,
       x_align: Clutter.ActorAlign.CENTER,
       y_align: Clutter.ActorAlign.END,
     });
+    setBoxLayoutOrientation(this._container, Clutter.Orientation.HORIZONTAL);
 
     Main.layoutManager.addTopChrome(this._container);
 
@@ -629,9 +630,10 @@ export class DockManager {
 
     const isVertical =
       this._dockPosition === POSITIONS.LEFT || this._dockPosition === POSITIONS.RIGHT;
-    this._container.orientation = isVertical
-      ? Clutter.Orientation.VERTICAL
-      : Clutter.Orientation.HORIZONTAL;
+    setBoxLayoutOrientation(
+      this._container,
+      isVertical ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL,
+    );
 
     // Update magnification pivot point based on position
     if (this._magnification) {
