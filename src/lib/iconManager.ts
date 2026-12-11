@@ -7,6 +7,7 @@ import * as DND from "resource:///org/gnome/shell/ui/dnd.js";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
 import { SignalManager } from "./signalManager.js";
+import { getBoxLayoutOrientation, setBoxLayoutOrientation } from "./stCompat.js";
 import type { WindowPreviewPopup } from "./windowPreview.js";
 
 export type DockIconClicked = (app: Shell.App) => void;
@@ -581,10 +582,10 @@ export class IconManager {
       style_class: "macos-dock-icon",
       reactive: true,
       track_hover: true,
-      orientation: Clutter.Orientation.VERTICAL,
       x_align: Clutter.ActorAlign.CENTER,
       y_align: Clutter.ActorAlign.FILL,
     }) as IconActor;
+    setBoxLayoutOrientation(actor, Clutter.Orientation.VERTICAL);
 
     this._applyIconSize(actor);
 
@@ -1100,7 +1101,7 @@ export class IconManager {
   }
 
   private _isVerticalLayout(): boolean {
-    return this._container.orientation === Clutter.Orientation.VERTICAL;
+    return getBoxLayoutOrientation(this._container) === Clutter.Orientation.VERTICAL;
   }
 
   /**
@@ -1457,12 +1458,12 @@ export class IconManager {
       style_class: "macos-dock-app-button",
       reactive: true,
       track_hover: true,
-      orientation: Clutter.Orientation.VERTICAL,
       x_align: Clutter.ActorAlign.CENTER,
       y_align: Clutter.ActorAlign.FILL,
       width: padded,
       height: padded + 4,
     });
+    setBoxLayoutOrientation(appButton, Clutter.Orientation.VERTICAL);
     this._appButton = appButton;
 
     this._appButtonIcon = new St.Icon({

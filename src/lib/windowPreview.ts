@@ -5,6 +5,7 @@ import Shell from "gi://Shell";
 import St from "gi://St";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import { SignalManager } from "./signalManager.js";
+import { setBoxLayoutOrientation } from "./stCompat.js";
 
 type IconActor = InstanceType<typeof St.BoxLayout>;
 
@@ -111,9 +112,9 @@ export class WindowPreviewPopup {
     this._currentApp = app;
     const grid = new St.BoxLayout({
       style_class: "macos-dock-preview-grid",
-      orientation: Clutter.Orientation.HORIZONTAL,
       reactive: true,
     });
+    setBoxLayoutOrientation(grid, Clutter.Orientation.HORIZONTAL);
 
     const columns = Math.min(windows.length, MAX_COLUMNS);
     const thumbHeight = Math.round(this._previewWidth * 0.625);
@@ -162,8 +163,8 @@ export class WindowPreviewPopup {
     for (const rowData of rows) {
       const rowBox = new St.BoxLayout({
         style_class: "macos-dock-preview-row",
-        orientation: Clutter.Orientation.HORIZONTAL,
       });
+      setBoxLayoutOrientation(rowBox, Clutter.Orientation.HORIZONTAL);
       rowBox.set_style(`spacing: ${thumbSpacing}px;`);
       for (const thumbData of rowData) {
         rowBox.add_child(thumbData.actor);
@@ -174,9 +175,9 @@ export class WindowPreviewPopup {
     // Create outer popup container
     this._popup = new St.BoxLayout({
       style_class: "macos-dock-preview-popup",
-      orientation: Clutter.Orientation.VERTICAL,
       reactive: true,
     });
+    setBoxLayoutOrientation(this._popup, Clutter.Orientation.VERTICAL);
     this._popup.add_child(grid);
 
     // Keep popup open when mouse is over it
@@ -204,10 +205,10 @@ export class WindowPreviewPopup {
   private _createThumb(app: Shell.App, metaWin: Meta.Window, thumbHeight: number): ThumbData {
     const thumbBox = new St.BoxLayout({
       style_class: "macos-dock-preview-thumb",
-      orientation: Clutter.Orientation.VERTICAL,
       reactive: true,
       x_align: Clutter.ActorAlign.CENTER,
     });
+    setBoxLayoutOrientation(thumbBox, Clutter.Orientation.VERTICAL);
 
     // Window thumbnail using Clutter.Clone of the window actor
     const windowActors = global.get_window_actors();
