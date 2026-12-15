@@ -862,7 +862,8 @@ export class IconManager {
     for (const wa of windows) {
       const metaWin = wa.get_meta_window();
       if (!metaWin) continue;
-      if (!metaWin.showing_on_its_workspace()) continue;
+      // Minimized windows still belong to a running app.
+      if (!metaWin.showing_on_its_workspace() && !metaWin.minimized) continue;
       if (this._workspaceMode === 1 && metaWin.get_workspace() !== activeWorkspace) continue;
       const app = tracker.get_window_app(metaWin);
       if (!app) continue;

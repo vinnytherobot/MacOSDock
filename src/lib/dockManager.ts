@@ -339,23 +339,23 @@ export class DockManager {
   }
 
   private _onAppClicked(app: Shell.App): void {
-    const firstWindow = this._findFirstWindow(app);
+    const windows = app.get_windows().filter((w) => !w.is_skip_taskbar());
 
-    if (firstWindow) {
-      if (firstWindow.has_focus() && !firstWindow.minimized) {
-        // Window is focused and visible — minimize it.
-        firstWindow.minimize();
-      } else if (firstWindow.minimized) {
-        // Window is minimized — restore and activate.
-        firstWindow.unminimize();
-        firstWindow.activate(global.get_current_time());
-      } else {
-        // Window exists but not focused — activate it.
-        firstWindow.activate(global.get_current_time());
-      }
-    } else {
+    if (windows.length === 0) {
       app.open_new_window(-1);
+      return;
     }
+
+    const minimized = windows.filter((w) => w.minimized);
+    if (minimized.length === 0 && windows.some((w) => w.has_focus())) {
+      // App is in the foreground — minimize all of its windows.
+      for (const w of windows) w.minimize();
+      return;
+    }
+
+    // Restore every minimized window, then focus the most recently used one.
+    for (const w of minimized) w.unminimize();
+    app.activate_window(null, global.get_current_time());
   }
 
   private _onMediaAction(action: MediaAction): void {
@@ -371,19 +371,6 @@ export class DockManager {
         this._mediaManager.previous();
         break;
     }
-  }
-
-  private _findFirstWindow(app: Shell.App) {
-    const tracker = Shell.WindowTracker.get_default();
-    const windows = global.get_window_actors();
-    for (const wa of windows) {
-      const metaWin = wa.get_meta_window();
-      if (!metaWin) continue;
-      if (tracker.get_window_app(metaWin) === app) {
-        return metaWin;
-      }
-    }
-    return null;
   }
 
   private _onFocusAppChanged(): void {
