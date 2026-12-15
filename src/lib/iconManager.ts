@@ -1352,6 +1352,16 @@ export class IconManager {
       });
     }
 
+    if (this._favorites.includes(app.get_id())) {
+      menuItems.push({
+        label: "Remove from Dock",
+        action: () => {
+          this._closeContextMenu();
+          this._writeFavorites(this._favorites.filter((id) => id !== app.get_id()));
+        },
+      });
+    }
+
     menuItems.push({ label: "Close", action: () => this._closeApp(app) });
 
     for (const item of menuItems) {

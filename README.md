@@ -23,6 +23,7 @@
 - **Multiple positions** — place the dock at the bottom, top, left, or right edge
 - **Keyboard navigation** — optional Super+D dock toggle and Super+1-0 app focus shortcuts (disabled by default)
 - **Applications button** — access all installed apps from either end of the dock
+- **Remove from Dock** — unpin an app directly from its right-click context menu
 - **Custom CSS** — edit and apply dock styles from the preferences window
 - **Configurable performance** settings for framerate, animation duration, and icon quality
 - **Native GNOME integration** — hides the default dash to avoid conflicts
