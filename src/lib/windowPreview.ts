@@ -124,11 +124,10 @@ export class WindowPreviewPopup {
     let row = 0;
     const rows: ThumbData[][] = [];
 
-    // First pass: non-minimized windows
+    // Minimized windows are included, shown dimmed.
     for (const metaWin of windows) {
-      if (metaWin.minimized) continue;
-
       const thumbData = this._createThumb(app, metaWin, thumbHeight);
+      if (metaWin.minimized) thumbData.actor.opacity = 128;
       this._thumbs.push(thumbData);
 
       if (!rows[row]) rows[row] = [];
@@ -138,24 +137,6 @@ export class WindowPreviewPopup {
       if (col >= columns) {
         col = 0;
         row++;
-      }
-    }
-
-    // If all windows are minimized, show them with reduced opacity
-    if (this._thumbs.length === 0) {
-      for (const metaWin of windows) {
-        const thumbData = this._createThumb(app, metaWin, thumbHeight);
-        thumbData.actor.opacity = 128;
-        this._thumbs.push(thumbData);
-
-        if (!rows[row]) rows[row] = [];
-        rows[row].push(thumbData);
-
-        col++;
-        if (col >= columns) {
-          col = 0;
-          row++;
-        }
       }
     }
 
