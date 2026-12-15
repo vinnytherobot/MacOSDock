@@ -812,6 +812,7 @@ export class IconManager {
     for (const wa of actors) {
       const mw = wa.get_meta_window();
       if (!mw) continue;
+      if (mw.is_skip_taskbar()) continue;
       if (tracker.get_window_app(mw) === app) {
         windowCount++;
       }
@@ -862,6 +863,8 @@ export class IconManager {
     for (const wa of windows) {
       const metaWin = wa.get_meta_window();
       if (!metaWin) continue;
+      // Skip service windows, such as the ones drawing desktop icons.
+      if (metaWin.is_skip_taskbar()) continue;
       // Minimized windows still belong to a running app.
       if (!metaWin.showing_on_its_workspace() && !metaWin.minimized) continue;
       if (this._workspaceMode === 1 && metaWin.get_workspace() !== activeWorkspace) continue;
