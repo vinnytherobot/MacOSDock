@@ -229,6 +229,20 @@ export default class MacosDockPreferences extends ExtensionPreferences {
     settings.bind("show-threshold", showThresholdRow, "value", BIND_FLAGS);
     behaviorGroup.add(showThresholdRow);
 
+    const showDelayRow = new Adw.SpinRow({
+      title: "Show delay",
+      subtitle: "Milliseconds the pointer must stay at the screen edge before the dock is shown",
+      adjustment: new Gtk.Adjustment({
+        lower: 0,
+        upper: 2000,
+        step_increment: 100,
+        page_increment: 500,
+        value: settings.get_int("show-delay"),
+      }),
+    });
+    settings.bind("show-delay", showDelayRow, "value", BIND_FLAGS);
+    behaviorGroup.add(showDelayRow);
+
     const keyboardNavRow = new Adw.SwitchRow({
       title: "Keyboard navigation",
       subtitle:
