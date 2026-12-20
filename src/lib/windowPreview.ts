@@ -241,11 +241,21 @@ export class WindowPreviewPopup {
         return GLib.SOURCE_REMOVE;
       });
     });
-    this._signals.connect(closeBtn, "button-press-event", () => Clutter.EVENT_STOP);
+    // No "button-press-event" handler here: returning EVENT_STOP from a connected
+    // handler skips St.Button's own press handling, so "clicked" is never emitted.
     thumbBox.add_child(closeBtn);
 
     // Click to focus this window
     this._signals.connect(thumbBox, "button-press-event", (_actor, event) => {
+      // The press on the close button bubbles up here: leave it to the button,
+      // otherwise the popup is hidden before "clicked" can be emitted.
+      // event.get_source() is null on recent Shell versions: compare coordinates.
+      const [ex, ey] = (event as unknown as { get_coords: () => [number, number] }).get_coords();
+      const [bx, by] = closeBtn.get_transformed_position();
+      const [bw, bh] = closeBtn.get_transformed_size();
+      if (ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh) {
+        return Clutter.EVENT_PROPAGATE;
+      }
       const button = (event as { get_button: () => number }).get_button();
       if (button === 1) {
         if (metaWin.minimized) {
