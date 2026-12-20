@@ -7,6 +7,12 @@
       <summary>Preferences window is open</summary>
       <description>Internal: keeps the dock visible while it is being configured</description>
     </key>
+    <key name="dock-alignment" type="i">
+      <range min="0" max="2"/>
+      <default>1</default>
+      <summary>Dock alignment</summary>
+      <description>Alignment along the screen edge: 0 start, 1 center, 2 end</description>
+    </key>
     <key name="icon-size" type="i">
       <default>48</default>
       <summary>Icon size</summary>

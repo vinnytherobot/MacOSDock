@@ -204,6 +204,7 @@ export class DockManager {
       this._visibility?.setPinned(settings.get_boolean("preferences-open"));
     });
     this._signals.connect(settings, "changed::dock-position", () => this._applyDockPosition());
+    this._signals.connect(settings, "changed::dock-alignment", () => this._updatePosition(true));
     this._signals.connect(settings, "changed::show-applications-button", () => {
       iconManager.setShowAppButton(settings.get_boolean("show-applications-button"));
       this._updatePosition();
@@ -459,30 +460,43 @@ export class DockManager {
     let w = 0;
     let h = 0;
 
+    // Offset along the edge for the chosen alignment. The work area keeps a
+    // side dock clear of the top bar.
+    const alignment = this._settings?.get_int("dock-alignment") ?? 1;
+    const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
+    const align = (start: number, length: number) => {
+      if (alignment === 0) return start + DockManager.MARGIN_BOTTOM;
+      if (alignment === 2) return start + length - dockAxisSize - DockManager.MARGIN_BOTTOM;
+      return start + Math.floor((length - dockAxisSize) / 2);
+    };
+    const alignedX = align(monitor.x, monitor.width);
+    const alignedY =
+      alignment === 1 ? align(monitor.y, monitor.height) : align(area.y, area.height);
+
     switch (this._dockPosition) {
       case POSITIONS.BOTTOM:
         w = dockAxisSize;
         h = this._dockHeight;
-        x = monitor.x + Math.floor((monitor.width - w) / 2);
+        x = alignedX;
         y = monitor.y + monitor.height - h - DockManager.MARGIN_BOTTOM;
         break;
       case POSITIONS.TOP:
         w = dockAxisSize;
         h = this._dockHeight;
-        x = monitor.x + Math.floor((monitor.width - w) / 2);
+        x = alignedX;
         y = monitor.y + DockManager.MARGIN_BOTTOM;
         break;
       case POSITIONS.LEFT:
         w = this._dockHeight;
         h = dockAxisSize;
         x = monitor.x + DockManager.MARGIN_BOTTOM;
-        y = monitor.y + Math.floor((monitor.height - h) / 2);
+        y = alignedY;
         break;
       case POSITIONS.RIGHT:
         w = this._dockHeight;
         h = dockAxisSize;
         x = monitor.x + monitor.width - w - DockManager.MARGIN_BOTTOM;
-        y = monitor.y + Math.floor((monitor.height - h) / 2);
+        y = alignedY;
         break;
     }
 

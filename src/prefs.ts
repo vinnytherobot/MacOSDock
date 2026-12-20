@@ -78,6 +78,16 @@ export default class MacosDockPreferences extends ExtensionPreferences {
     });
     positionGroup.add(positionRow);
 
+    const alignmentModel = new Gtk.StringList();
+    for (const label of ["Start", "Center", "End"]) alignmentModel.append(label);
+    const alignmentRow = new Adw.ComboRow({
+      title: "Alignment",
+      subtitle: "Where the dock sits along the edge (start is left or top)",
+      model: alignmentModel,
+    });
+    settings.bind("dock-alignment", alignmentRow, "selected", BIND_FLAGS);
+    positionGroup.add(alignmentRow);
+
     const appButtonPositionRow = new Adw.ComboRow({
       title: "Applications button position",
       subtitle: "Choose which end of the dock holds the Show Apps button",
