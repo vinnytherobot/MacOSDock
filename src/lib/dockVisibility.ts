@@ -168,6 +168,7 @@ export class DockVisibility {
       this._pointerX = x;
       this._pointerY = y;
       this._show();
+      this._scheduleHide();
       return Clutter.EVENT_PROPAGATE;
     });
     this._signals.connect(
@@ -178,6 +179,7 @@ export class DockVisibility {
         this._pointerX = x;
         this._pointerY = y;
         this._show();
+        this._scheduleHide();
         return Clutter.EVENT_PROPAGATE;
       },
     );
@@ -251,17 +253,13 @@ export class DockVisibility {
     }
 
     if (this._isPointerInPopupOrMenu()) {
-      this._cancelHide();
+      if (this._shown) this._scheduleHide();
       return;
     }
 
     if (this._isPointerInEdgeZone()) {
       this._show();
-      return;
-    }
-
-    if (this._shown && this._isPointerInDockRegion()) {
-      this._cancelHide();
+      this._scheduleHide();
       return;
     }
 
@@ -304,21 +302,14 @@ export class DockVisibility {
     if (this._hideSourceId !== null) return;
 
     this._hideSourceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 120, () => {
-      this._hideSourceId = null;
       const [x, y] = global.get_pointer();
       this._pointerX = x;
       this._pointerY = y;
-
-      if (
-        this._shown &&
-        !this._dragActive &&
-        !this._isPointerInPopupOrMenu() &&
-        !this._isPointerInEdgeZone() &&
-        !this._isPointerInDockRegion()
-      ) {
-        this._hide();
-      }
-
+      // Keep polling while the pointer is on the dock: leave events can be missed.
+      if (this._shown && (this._dragActive || this._isPointerInInteractionRegion()))
+        return GLib.SOURCE_CONTINUE;
+      this._hideSourceId = null;
+      this._hide();
       return GLib.SOURCE_REMOVE;
     });
   }
