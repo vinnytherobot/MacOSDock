@@ -115,17 +115,18 @@
 }
 
 .macos-dock-preview-close-btn {
-  background-color: rgba(255, 60, 60, 0.8);
-  border-radius: 8px;
-  width: 16px;
-  height: 16px;
+  background-color: rgba(110, 110, 110, 0.85);
+  border-radius: 12px;
+  width: 24px;
+  height: 24px;
+  margin: 4px;
   color: white;
-  font-size: 10px;
+  font-size: 15px;
   padding: 0;
 }
 
 .macos-dock-preview-close-btn:hover {
-  background-color: rgba(255, 60, 60, 1.0);
+  background-color: rgba(150, 150, 150, 0.95);
 }
 
 .macos-dock-preview-title {

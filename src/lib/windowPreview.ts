@@ -191,6 +191,10 @@ export class WindowPreviewPopup {
     });
     setBoxLayoutOrientation(thumbBox, Clutter.Orientation.VERTICAL);
 
+    // Thumbnail area: the close button is stacked over the top-right corner
+    const thumbArea = new St.Widget({ layout_manager: new Clutter.BinLayout() });
+    thumbBox.add_child(thumbArea);
+
     // Window thumbnail using Clutter.Clone of the window actor
     const windowActors = global.get_window_actors();
     for (const wa of windowActors) {
@@ -206,7 +210,7 @@ export class WindowPreviewPopup {
           const scale = this._previewWidth / actorWidth;
           clone.set_size(this._previewWidth, Math.round(actorHeight * scale));
         }
-        thumbBox.add_child(clone);
+        thumbArea.add_child(clone);
         break;
       }
     }
@@ -225,6 +229,9 @@ export class WindowPreviewPopup {
       style_class: "macos-dock-preview-close-btn",
       x_align: Clutter.ActorAlign.END,
       y_align: Clutter.ActorAlign.START,
+      // BinLayout honours the alignment only when the child expands
+      x_expand: true,
+      y_expand: true,
       label: "×",
       reactive: true,
     });
@@ -243,7 +250,7 @@ export class WindowPreviewPopup {
     });
     // No "button-press-event" handler here: returning EVENT_STOP from a connected
     // handler skips St.Button's own press handling, so "clicked" is never emitted.
-    thumbBox.add_child(closeBtn);
+    thumbArea.add_child(closeBtn);
 
     // Click to focus this window
     this._signals.connect(thumbBox, "button-press-event", (_actor, event) => {
