@@ -6,7 +6,7 @@ export default class MacosDockExtension extends Extension {
 
   enable(): void {
     this._dockManager = new DockManager();
-    this._dockManager.enable(this.getSettings());
+    this._dockManager.enable(this.getSettings(), () => this.openPreferences());
   }
 
   disable(): void {

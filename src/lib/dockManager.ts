@@ -52,8 +52,10 @@ export class DockManager {
     return iconActorHeight + verticalPadding;
   }
 
-  enable(settings: Gio.Settings): void {
+  enable(settings: Gio.Settings, openPreferences: () => void): void {
     this._settings = settings;
+    // The flag may be stale if the preferences process was killed.
+    settings.set_boolean("preferences-open", false);
     this._theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
     this._applyCustomCss(settings.get_string("custom-css"));
 
@@ -82,6 +84,7 @@ export class DockManager {
     this._iconManager = iconManager;
     iconManager.setOnClicked((app) => this._onAppClicked(app));
     iconManager.setOnIconsChanged(() => this._updatePosition());
+    iconManager.setOnOpenSettings(openPreferences);
     iconManager.setOnMediaAction((action) => this._onMediaAction(action));
     iconManager.setOnContextMenuActorChanged((actor) => {
       if (this._visibility) {
@@ -197,6 +200,9 @@ export class DockManager {
     this._signals.connect(settings, "changed::dock-background-color", () => this._applyDockStyle());
     this._signals.connect(settings, "changed::dock-border-radius", () => this._applyDockStyle());
     this._signals.connect(settings, "changed::dock-blur-enabled", () => this._applyDockStyle());
+    this._signals.connect(settings, "changed::preferences-open", () => {
+      this._visibility?.setPinned(settings.get_boolean("preferences-open"));
+    });
     this._signals.connect(settings, "changed::dock-position", () => this._applyDockPosition());
     this._signals.connect(settings, "changed::show-applications-button", () => {
       iconManager.setShowAppButton(settings.get_boolean("show-applications-button"));
@@ -323,6 +329,7 @@ export class DockManager {
     // Must set dock rect AFTER creating intellihide so it can detect overlap.
     this._updatePosition();
     this._visibility.start();
+    this._visibility.setPinned(this._settings.get_boolean("preferences-open"));
   }
 
   private _stopAutoHide(): void {
@@ -417,7 +424,8 @@ export class DockManager {
     // Skip position recalculation while the dock is shown or a visibility
     // animation is running. The show/hide animation owns the container's
     // translation and a layout update here would conflict with it.
-    if (this._visibility && (this._visibility.isShown() || this._visibility.isAnimating())) {
+    const pinned = this._visibility?.isPinned() ?? false;
+    if (this._visibility?.isAnimating() || (!pinned && this._visibility?.isShown())) {
       return;
     }
 

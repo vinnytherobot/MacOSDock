@@ -11,6 +11,13 @@ export default class MacosDockPreferences extends ExtensionPreferences {
   async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
     const settings = this.getSettings();
 
+    // The dock stays visible while this window is open.
+    settings.set_boolean("preferences-open", true);
+    window.connect("close-request", () => {
+      settings.set_boolean("preferences-open", false);
+      return false;
+    });
+
     const page = new Adw.PreferencesPage({
       title: "General",
       icon_name: "preferences-system-symbolic",

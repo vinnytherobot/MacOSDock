@@ -2,6 +2,11 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.macosdock"
           path="/org/gnome/shell/extensions/macosdock/">
+    <key name="preferences-open" type="b">
+      <default>false</default>
+      <summary>Preferences window is open</summary>
+      <description>Internal: keeps the dock visible while it is being configured</description>
+    </key>
     <key name="icon-size" type="i">
       <default>48</default>
       <summary>Icon size</summary>
