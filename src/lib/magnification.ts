@@ -1,6 +1,8 @@
+import Clutter from "gi://Clutter";
 import GLib from "gi://GLib";
 import type St from "gi://St";
 import { SignalManager } from "./signalManager.js";
+import { getBoxLayoutOrientation } from "./stCompat.js";
 
 type IconActor = InstanceType<typeof St.BoxLayout>;
 
@@ -119,12 +121,19 @@ export class Magnification {
 
     const [px, py] = global.get_pointer();
     const [dx, dy] = this._container.get_position();
-    const [, dh] = this._container.get_size();
+    const [dw, dh] = this._container.get_size();
 
+    // Icons are laid out along the vertical axis on a left or right dock.
+    const vertical = getBoxLayoutOrientation(this._container) === Clutter.Orientation.VERTICAL;
     const localX = px - dx;
     const localY = py - dy;
+    // Pointer position along the icon row, and its distance from the dock on the other axis.
+    const along = vertical ? localY : localX;
+    const across = vertical ? localX : localY;
+    const acrossSize = vertical ? dw : dh;
+    const acrossMarginEnd = vertical ? 40 : 20;
 
-    if (localY < -40 || localY > dh + 20) {
+    if (across < -40 || across > acrossSize + acrossMarginEnd) {
       this._resetAll();
       return;
     }
@@ -149,9 +158,7 @@ export class Magnification {
     let focalIdx = 0;
     let bestDist = Infinity;
     for (let i = 0; i < children.length; i++) {
-      const [cx] = children[i].get_position();
-      const [cw] = children[i].get_size();
-      const d = Math.abs(localX - (cx + cw / 2));
+      const d = Math.abs(along - this._centerAlong(children[i], vertical));
       if (d < bestDist) {
         bestDist = d;
         focalIdx = i;
@@ -164,14 +171,10 @@ export class Magnification {
     }
 
     // Compute target scales and interpolate.
-    const [fx] = children[focalIdx].get_position();
-    const [fw] = children[focalIdx].get_size();
-    const focalCenter = fx + fw / 2;
+    const focalCenter = this._centerAlong(children[focalIdx], vertical);
 
     for (let i = 0; i < children.length; i++) {
-      const [cx] = children[i].get_position();
-      const [cw] = children[i].get_size();
-      const dist = Math.abs(cx + cw / 2 - focalCenter);
+      const dist = Math.abs(this._centerAlong(children[i], vertical) - focalCenter);
 
       const t = Math.max(0, 1 - dist / this._falloffDistance);
       const smooth = t * t * (3 - 2 * t);
@@ -185,6 +188,13 @@ export class Magnification {
       children[i].scale_x = next;
       children[i].scale_y = next;
     }
+  }
+
+  /** Center of an icon along the dock's main axis, in container coordinates. */
+  private _centerAlong(icon: IconActor, vertical: boolean): number {
+    const [x, y] = icon.get_position();
+    const [w, h] = icon.get_size();
+    return vertical ? y + h / 2 : x + w / 2;
   }
 
   private _resetAll(): void {
