@@ -153,7 +153,7 @@ export class DockManager {
     // Live settings.
     this._signals.connect(settings, "changed::icon-size", () => {
       iconManager.setIconSize(settings.get_int("icon-size"));
-      this._updatePosition();
+      this._updatePosition(true);
     });
     this._signals.connect(settings, "changed::auto-hide", () => {
       if (settings.get_boolean("auto-hide")) {
@@ -418,14 +418,15 @@ export class DockManager {
     this._iconManager.bounceForApp(app);
   }
 
-  private _updatePosition(): void {
+  /** `force` also applies the layout while the dock is shown (settings changes). */
+  private _updatePosition(force = false): void {
     if (!this._container) return;
 
     // Skip position recalculation while the dock is shown or a visibility
     // animation is running. The show/hide animation owns the container's
     // translation and a layout update here would conflict with it.
     const pinned = this._visibility?.isPinned() ?? false;
-    if (this._visibility?.isAnimating() || (!pinned && this._visibility?.isShown())) {
+    if (this._visibility?.isAnimating() || (!force && !pinned && this._visibility?.isShown())) {
       return;
     }
 
