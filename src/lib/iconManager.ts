@@ -129,6 +129,8 @@ export class IconManager {
   private static readonly DROP_INDICATOR_LENGTH = 32;
   private static readonly DROP_ZONE_PADDING = 8;
 
+  private _onOpenSettings: (() => void) | null = null;
+
   constructor(
     container: InstanceType<typeof St.BoxLayout>,
     iconSize: number,
@@ -178,6 +180,10 @@ export class IconManager {
     // If a drag is in flight the drop target now refuses it (NO_DROP), so the
     // reload is simply deferred until the drag settles.
     this._reload();
+  }
+
+  setOnOpenSettings(callback: () => void): void {
+    this._onOpenSettings = callback;
   }
 
   setIconSize(size: number): void {
@@ -1353,6 +1359,11 @@ export class IconManager {
         label: "Previous",
         action: () => this._onMediaAction?.("previous"),
       });
+    }
+
+    const openSettings = this._onOpenSettings;
+    if (openSettings) {
+      menuItems.push({ label: "Dock settings…", action: openSettings });
     }
 
     if (this._favorites.includes(app.get_id())) {

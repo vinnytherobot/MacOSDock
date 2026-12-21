@@ -11,6 +11,13 @@ export default class MacosDockPreferences extends ExtensionPreferences {
   async fillPreferencesWindow(window: Adw.PreferencesWindow): Promise<void> {
     const settings = this.getSettings();
 
+    // The dock stays visible while this window is open.
+    settings.set_boolean("preferences-open", true);
+    window.connect("close-request", () => {
+      settings.set_boolean("preferences-open", false);
+      return false;
+    });
+
     const page = new Adw.PreferencesPage({
       title: "General",
       icon_name: "preferences-system-symbolic",
@@ -24,18 +31,27 @@ export default class MacosDockPreferences extends ExtensionPreferences {
     });
     page.add(appearanceGroup);
 
-    const iconSizeRow = new Adw.SpinRow({
+    const iconSizeAdjustment = new Gtk.Adjustment({
+      lower: 16,
+      upper: 96,
+      step_increment: 2,
+      page_increment: 8,
+      value: settings.get_int("icon-size"),
+    });
+    const iconSizeScale = new Gtk.Scale({
+      orientation: Gtk.Orientation.HORIZONTAL,
+      adjustment: iconSizeAdjustment,
+      digits: 0,
+      draw_value: true,
+      width_request: 260,
+      valign: Gtk.Align.CENTER,
+    });
+    const iconSizeRow = new Adw.ActionRow({
       title: "Icon size",
       subtitle: "Pixel size of dock icons",
-      adjustment: new Gtk.Adjustment({
-        lower: 16,
-        upper: 96,
-        step_increment: 2,
-        page_increment: 8,
-        value: settings.get_int("icon-size"),
-      }),
     });
-    settings.bind("icon-size", iconSizeRow, "value", BIND_FLAGS);
+    iconSizeRow.add_suffix(iconSizeScale);
+    settings.bind("icon-size", iconSizeAdjustment, "value", BIND_FLAGS);
     appearanceGroup.add(iconSizeRow);
 
     // Position group
@@ -61,6 +77,16 @@ export default class MacosDockPreferences extends ExtensionPreferences {
       positionRow.selected = settings.get_int("dock-position");
     });
     positionGroup.add(positionRow);
+
+    const alignmentModel = new Gtk.StringList();
+    for (const label of ["Start", "Center", "End"]) alignmentModel.append(label);
+    const alignmentRow = new Adw.ComboRow({
+      title: "Alignment",
+      subtitle: "Where the dock sits along the edge (start is left or top)",
+      model: alignmentModel,
+    });
+    settings.bind("dock-alignment", alignmentRow, "selected", BIND_FLAGS);
+    positionGroup.add(alignmentRow);
 
     const appButtonPositionRow = new Adw.ComboRow({
       title: "Applications button position",

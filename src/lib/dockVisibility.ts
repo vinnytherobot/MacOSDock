@@ -38,6 +38,7 @@ export class DockVisibility {
 
   private _pointerX = 0;
   private _pointerY = 0;
+  private _pinned = false;
   private _dragActive = false;
 
   private _shown = false;
@@ -104,6 +105,22 @@ export class DockVisibility {
     } else {
       this._updatePointerState();
     }
+  }
+
+  /** Keep the dock shown regardless of the pointer, e.g. while preferences are open. */
+  setPinned(pinned: boolean): void {
+    if (pinned === this._pinned) return;
+    this._pinned = pinned;
+    if (pinned) {
+      this._cancelPendingShow();
+      this._show();
+    } else {
+      this._updatePointerState();
+    }
+  }
+
+  isPinned(): boolean {
+    return this._pinned;
   }
 
   setEdge(edge: number): void {
@@ -486,7 +503,7 @@ export class DockVisibility {
   }
 
   private _hide(): void {
-    if (!this._shown) return;
+    if (!this._shown || this._pinned) return;
 
     this._shown = false;
     this._animateVisibility(false);

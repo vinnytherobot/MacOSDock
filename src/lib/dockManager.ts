@@ -52,8 +52,10 @@ export class DockManager {
     return iconActorHeight + verticalPadding;
   }
 
-  enable(settings: Gio.Settings): void {
+  enable(settings: Gio.Settings, openPreferences: () => void): void {
     this._settings = settings;
+    // The flag may be stale if the preferences process was killed.
+    settings.set_boolean("preferences-open", false);
     this._theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
     this._applyCustomCss(settings.get_string("custom-css"));
 
@@ -82,6 +84,7 @@ export class DockManager {
     this._iconManager = iconManager;
     iconManager.setOnClicked((app) => this._onAppClicked(app));
     iconManager.setOnIconsChanged(() => this._updatePosition());
+    iconManager.setOnOpenSettings(openPreferences);
     iconManager.setOnMediaAction((action) => this._onMediaAction(action));
     iconManager.setOnContextMenuActorChanged((actor) => {
       if (this._visibility) {
@@ -150,7 +153,7 @@ export class DockManager {
     // Live settings.
     this._signals.connect(settings, "changed::icon-size", () => {
       iconManager.setIconSize(settings.get_int("icon-size"));
-      this._updatePosition();
+      this._updatePosition(true);
     });
     this._signals.connect(settings, "changed::auto-hide", () => {
       if (settings.get_boolean("auto-hide")) {
@@ -197,7 +200,11 @@ export class DockManager {
     this._signals.connect(settings, "changed::dock-background-color", () => this._applyDockStyle());
     this._signals.connect(settings, "changed::dock-border-radius", () => this._applyDockStyle());
     this._signals.connect(settings, "changed::dock-blur-enabled", () => this._applyDockStyle());
+    this._signals.connect(settings, "changed::preferences-open", () => {
+      this._visibility?.setPinned(settings.get_boolean("preferences-open"));
+    });
     this._signals.connect(settings, "changed::dock-position", () => this._applyDockPosition());
+    this._signals.connect(settings, "changed::dock-alignment", () => this._updatePosition(true));
     this._signals.connect(settings, "changed::show-applications-button", () => {
       iconManager.setShowAppButton(settings.get_boolean("show-applications-button"));
       this._updatePosition();
@@ -323,6 +330,7 @@ export class DockManager {
     // Must set dock rect AFTER creating intellihide so it can detect overlap.
     this._updatePosition();
     this._visibility.start();
+    this._visibility.setPinned(this._settings.get_boolean("preferences-open"));
   }
 
   private _stopAutoHide(): void {
@@ -411,13 +419,15 @@ export class DockManager {
     this._iconManager.bounceForApp(app);
   }
 
-  private _updatePosition(): void {
+  /** `force` also applies the layout while the dock is shown (settings changes). */
+  private _updatePosition(force = false): void {
     if (!this._container) return;
 
     // Skip position recalculation while the dock is shown or a visibility
     // animation is running. The show/hide animation owns the container's
     // translation and a layout update here would conflict with it.
-    if (this._visibility && (this._visibility.isShown() || this._visibility.isAnimating())) {
+    const pinned = this._visibility?.isPinned() ?? false;
+    if (this._visibility?.isAnimating() || (!force && !pinned && this._visibility?.isShown())) {
       return;
     }
 
@@ -450,30 +460,43 @@ export class DockManager {
     let w = 0;
     let h = 0;
 
+    // Offset along the edge for the chosen alignment. The work area keeps a
+    // side dock clear of the top bar.
+    const alignment = this._settings?.get_int("dock-alignment") ?? 1;
+    const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
+    const align = (start: number, length: number) => {
+      if (alignment === 0) return start + DockManager.MARGIN_BOTTOM;
+      if (alignment === 2) return start + length - dockAxisSize - DockManager.MARGIN_BOTTOM;
+      return start + Math.floor((length - dockAxisSize) / 2);
+    };
+    const alignedX = align(monitor.x, monitor.width);
+    const alignedY =
+      alignment === 1 ? align(monitor.y, monitor.height) : align(area.y, area.height);
+
     switch (this._dockPosition) {
       case POSITIONS.BOTTOM:
         w = dockAxisSize;
         h = this._dockHeight;
-        x = monitor.x + Math.floor((monitor.width - w) / 2);
+        x = alignedX;
         y = monitor.y + monitor.height - h - DockManager.MARGIN_BOTTOM;
         break;
       case POSITIONS.TOP:
         w = dockAxisSize;
         h = this._dockHeight;
-        x = monitor.x + Math.floor((monitor.width - w) / 2);
+        x = alignedX;
         y = monitor.y + DockManager.MARGIN_BOTTOM;
         break;
       case POSITIONS.LEFT:
         w = this._dockHeight;
         h = dockAxisSize;
         x = monitor.x + DockManager.MARGIN_BOTTOM;
-        y = monitor.y + Math.floor((monitor.height - h) / 2);
+        y = alignedY;
         break;
       case POSITIONS.RIGHT:
         w = this._dockHeight;
         h = dockAxisSize;
         x = monitor.x + monitor.width - w - DockManager.MARGIN_BOTTOM;
-        y = monitor.y + Math.floor((monitor.height - h) / 2);
+        y = alignedY;
         break;
     }
 
