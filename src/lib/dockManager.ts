@@ -186,11 +186,13 @@ export class DockManager {
     this._signals.connect(settings, "changed::running-indicator-style", () => {
       iconManager.setIndicatorStyle(settings.get_int("running-indicator-style"));
     });
-    this._signals.connect(settings, "changed::show-threshold", () => {
-      if (this._visibility && settings.get_boolean("auto-hide")) {
-        this._startAutoHide();
-      }
-    });
+    for (const key of ["show-threshold", "show-delay"]) {
+      this._signals.connect(settings, `changed::${key}`, () => {
+        if (this._visibility && settings.get_boolean("auto-hide")) {
+          this._startAutoHide();
+        }
+      });
+    }
     this._signals.connect(settings, "changed::dock-opacity", () => this._applyDockStyle());
     this._signals.connect(settings, "changed::dock-background-color", () => this._applyDockStyle());
     this._signals.connect(settings, "changed::dock-border-radius", () => this._applyDockStyle());
@@ -313,6 +315,7 @@ export class DockManager {
       this._settings.get_int("show-threshold"),
       this._dockPosition,
       this._settings.get_double("magnification-scale"),
+      this._settings.get_int("show-delay"),
     );
     if (this._previewPopup) {
       this._visibility.setPreviewPopup(this._previewPopup);
