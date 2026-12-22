@@ -295,7 +295,8 @@ export class DockVisibility {
   private _requestShow(): void {
     if (this._shown || this._showDelay <= 0) {
       this._cancelPendingShow();
-      this._show();
+      // Repeated edge motion should not cancel and recreate the active hide check.
+      if (!this._shown) this._show();
       return;
     }
 
@@ -354,7 +355,7 @@ export class DockVisibility {
   }
 
   private _scheduleHide(): void {
-    if (this._hideSourceId !== null) return;
+    if (this._pinned || this._dragActive || this._hideSourceId !== null) return;
 
     this._hideSourceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 120, () => {
       const [x, y] = global.get_pointer();
