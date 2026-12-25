@@ -112,7 +112,7 @@ export class DockVisibility {
     if (pinned === this._pinned) return;
     this._pinned = pinned;
     if (pinned) {
-      this._cancelPendingShow();
+      this._cancelShowTimeout();
       this._show();
     } else {
       this._updatePointerState();
@@ -154,6 +154,7 @@ export class DockVisibility {
 
   start(): void {
     this._cancelHide();
+    this._cancelShowTimeout();
     this._cancelAnimation();
 
     this._monitor = Main.layoutManager.primaryMonitor;
@@ -245,8 +246,11 @@ export class DockVisibility {
   }
 
   stop(): void {
+    // Remove all GLib timeouts (hide, delayed show, visibility animation)
+    // before disconnecting signals or destroying actors.
     this._cancelHide();
-    this._cancelPendingShow();
+    this._cancelShowTimeout();
+    this._cancelAnimation();
     this._signals.disconnectAll();
 
     if (this._edgeActivator) {
@@ -255,7 +259,6 @@ export class DockVisibility {
       this._edgeActivator = null;
     }
 
-    this._cancelAnimation();
     this._dragActive = false;
 
     this._container.translation_x = 0;
@@ -286,7 +289,7 @@ export class DockVisibility {
     }
 
     // The pointer left the edge zone before the show delay elapsed.
-    this._cancelPendingShow();
+    this._cancelShowTimeout();
 
     if (this._shown) this._scheduleHide();
   }
@@ -294,7 +297,7 @@ export class DockVisibility {
   /** Show the dock, after the configured delay when it is currently hidden. */
   private _requestShow(): void {
     if (this._shown || this._showDelay <= 0) {
-      this._cancelPendingShow();
+      this._cancelShowTimeout();
       this._show();
       return;
     }
@@ -314,7 +317,7 @@ export class DockVisibility {
     });
   }
 
-  private _cancelPendingShow(): void {
+  private _cancelShowTimeout(): void {
     if (this._showSourceId === null) return;
 
     GLib.Source.remove(this._showSourceId);
